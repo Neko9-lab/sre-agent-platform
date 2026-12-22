@@ -52,7 +52,7 @@ class LLMGateway:
         if os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"):
             litellm.success_callback = ["langfuse"]
             litellm.failure_callback = ["langfuse"]
-
+        litellm.drop_params = True
         self.roles: dict[str, RoleConfig] = {}
 
         """
