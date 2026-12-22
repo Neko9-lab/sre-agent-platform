@@ -1,0 +1,20 @@
+roles:
+  router:
+    primary:
+      model: "gpt-6.2-sol"
+      api_base_env: "PRIMARY_API_BASE"
+      api_key_env: "PRIMARY_API_KEY"
+      timeout: 15
+    fallbacks:
+      - model: "gpt-6.1-terra"
+        api_base_env: "BACKUP_API_BASE"
+        api_key_env: "BACKUP_API_KEY"
+        timeout: 15
+
+  worker:
+    primary:
+      model: "gpt-6.2-sol"
+      api_base_env: "PRIMARY_API_BASE"
+      api_key_env: "PRIMARY_API_KEY"
+      timeout: 30
+    fallbacks: []
