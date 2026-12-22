@@ -35,7 +35,7 @@ class ModelTarget(BaseModel):
             raise ValueError(f"缺少环境变量: {self.api_key_env}")
 
         if self.api_base_env is not None:
-            api_base = os.getenv(self.api_base_env)
+            api_base = os.getenv(self.api_base_env) or None
         else:
             api_base = None
         return api_base, api_key
@@ -67,7 +67,7 @@ class LLMGateway:
         [Python 提示] 遍历字典写 `for role_name, cfg in raw_roles.items():`。
         """
         text = Path(config_path).read_text(encoding="utf-8")
-        data = yaml.safe_load(text)
+        data = yaml.safe_load(text) or {}
         raw_roles = data.get("roles", {})
         for role_name, cfg in raw_roles.items():
             self.roles[role_name] = RoleConfig.model_validate(cfg)
@@ -131,7 +131,7 @@ class LLMGateway:
                     kwargs["temperature"] = temperature
                 if extra_body is not None:
                     kwargs["extra_body"] = extra_body
-                if stream == True:
+                if stream:
                     kwargs["stream_options"] = {"include_usage": True}
                 if response_format is not None:
                     kwargs["response_format"] = response_format
@@ -139,4 +139,6 @@ class LLMGateway:
             except Exception as exc:
                 last_error = exc
                 print(f"模型{target.model}  异常{exc}")
-        raise RuntimeError(f"角色 {role} 所有模型均调用失败: {last_error}")
+        raise RuntimeError(
+            f"角色 {role} 所有模型均调用失败: {last_error}"
+        ) from last_error
