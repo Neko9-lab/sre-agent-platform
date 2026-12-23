@@ -63,18 +63,22 @@ class RequestRouter:
                 },
             },
         }
-        resp = self.gateway.complete(
-            role="router",
-            messages=messages,
-            response_format=response_format,
-            temperature=0.0,
-        )
 
-        raw_content = resp.choices[0].message.content or ""
+        raw_content = ""
         try:
-            return RouteDecision.model_validate_json(raw_content)
-        except (ValidationError, Exception) as exc:
-            print(f"exception={exc} raw_content={raw_content[:200]}")
-            return RouteDecision(
-                intent="general_qa", confidence=0.0, reason="路由解析失败，降级默认问答"
+            resp = self.gateway.complete(
+                role="router",
+                messages=messages,
+                response_format=response_format,
+                temperature=0.0,
             )
+
+            raw_content = resp.choices[0].message.content or ""
+
+            return RouteDecision.model_validate_json(raw_content)
+
+        except Exception as exc:
+            print(f"exception={exc} raw_content={raw_content[:200]}")
+        return RouteDecision(
+            intent="general_qa", confidence=0.0, reason="路由解析失败，降级默认问答"
+        )
