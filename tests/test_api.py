@@ -49,7 +49,7 @@ def test_create_event_missing_device_id(client):
 
 def test_get_event_success(client):
     resp = client.get(
-        f"/events/evt_not_exist",
+        "/events/evt_not_exist",
     )
     assert resp.status_code == 404
 
