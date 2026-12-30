@@ -1,20 +1,29 @@
+from uuid import uuid4
+
+import pytest
 from fastapi.testclient import TestClient
+
 from src.api import app
 
-client = TestClient(app)
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
 
 
-def test_health_check():
+def test_health_check(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "ok"
 
 
-def test_create_event_success():
+def test_create_event_success(client):
+    device_id = f"gw-{uuid4().hex[:8]}"
     resp = client.post(
         "/events",
         json={
-            "device_id": "gw-001",
+            "device_id": device_id,
             "event_type": "hearttimeout",
             "alert_time": "2026-12-28T08:20:41.22Z",
             "trace_id": "asd",
@@ -26,7 +35,7 @@ def test_create_event_success():
     assert res_json["trace_id"] == "asd"
 
 
-def test_create_event_missing_device_id():
+def test_create_event_missing_device_id(client):
     resp = client.post(
         "/events",
         json={
@@ -38,7 +47,56 @@ def test_create_event_missing_device_id():
     assert resp.status_code == 422
 
 
-# resp.status_code  -> HTTP 状态码（int，如 200、422）
-# resp.json()       -> 返回的 JSON 自动转成 Python dict
+def test_get_event_success(client):
+    device_id = f"gw-{uuid4().hex[:8]}"
+    resp = client.post(
+        "/events",
+        json={
+            "device_id": device_id,
+            "event_type": "hearttimeout",
+            "alert_time": "2026-12-28T08:20:41.22Z",
+            "trace_id": "asd",
+        },
+    )
+    res_json = resp.json()
+    event_id = res_json["event_id"]
+    resp = client.get(
+        f"/events/{event_id}",
+    )
+    assert resp.status_code == 200
+    assert resp.json()["event_id"] == event_id
 
-# 2. 发 POST 请求（json= 传 Python 字典，TestClient 会自动序列化成 JSON Body）
+
+def test_save_event_twice(client):
+    device_id = f"gw-{uuid4().hex[:8]}"
+    json = {
+        "device_id": device_id,
+        "event_type": "hearttimeout",
+        "alert_time": "2026-12-28T08:20:41.22Z",
+        "trace_id": "asd",
+    }
+    resp = client.post("/events", json=json)
+    one_event_id = resp.json()["event_id"]
+    assert resp.json()["status"] == "accepted"
+
+    resp = client.post("/events", json=json)
+    two_event_id = resp.json()["event_id"]
+    assert two_event_id == one_event_id
+    assert resp.json()["status"] == "duplicate"
+
+
+def test_database_connection_fail(client, monkeypatch):
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://sre:sre_dev_password@127.0.0.1:1/sre_agent"
+    )
+    device_id = f"gw-{uuid4().hex[:8]}"
+    resp = client.post(
+        "/events",
+        json={
+            "device_id": device_id,
+            "event_type": "hearttimeout",
+            "alert_time": "2026-12-28T08:20:41.22Z",
+            "trace_id": "asd",
+        },
+    )
+    assert resp.status_code == 503
