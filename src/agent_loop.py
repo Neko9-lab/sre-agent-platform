@@ -25,13 +25,13 @@ def run_agent_loop(user_prompt:str,gateway:Any,role:str="worker",max_steps:int=5
     ]
     evidence_ids = []
     tool_calls_log = []
-    tools_schema = get_openai_tool_schema() 
+    tools_schema = get_openai_tools_schema() 
     
     for step in range(1,max_steps+1):
         resp = gateway.complete(role = role,messages = messages,tools = tools_schema,temperature = 0.0)
         msg = resp.choices[0].message
         if not msg.tool_calls:
-            return AgentResult(answer = msg.content,status = "completed",steps = step,evidence_ids = evidence_ids,tool_calls = tool_calls_log)
+            return AgentResult(answer = msg.content or "",status = "completed",steps = step,evidence_ids = evidence_ids,tool_calls = tool_calls_log)
         messages.append({"role":"assistant","content":msg.content,"tool_calls":[tc.model_dump() for tc in msg.tool_calls]})
         for tc in msg.tool_calls:
             arg = None
