@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field
-from datetime import datetime
-
+from pydantic import BaseModel, Field, model_validator,ValidationError
+from datetime import datetime,timezone,timedelta
+from uuid import uuid4
+from typing import Any
 MOCK_DEVICE_LOGS: dict[str, list[dict[str, Any]]] = {
     "gw-01": [
         {
@@ -51,11 +52,11 @@ class QueryLogsInput(BaseModel):
     @model_validator(mode="after")
     def check_time_window(self):
         if self.start_time.tzinfo is None:
-            self.start_time.replace(tzinfo=timezone.utc)
+            self.start_time = self.start_time.replace(tzinfo=timezone.utc)
         if self.end_time.tzinfo is None:
-            self.end_time.replace(tzinfo=timezone.utc)
+            self.end_time = self.end_time.replace(tzinfo=timezone.utc)
 
-        if self.end_time > self.start_time:
+        if self.end_time < self.start_time:
             raise ValueError("end_time must be after start_time")
         if self.end_time - self.start_time > timedelta(days=1):
             raise ValueError("time window must be less than 1 day")
@@ -78,7 +79,6 @@ def query_device_logs(args: QueryLogsInput) -> ToolResult:
             ok=True,
             tool_name="query_device_logs",
             data=[],
-            error=f"device {args.device_id} not found",
         )
 
     data = []
@@ -92,7 +92,6 @@ def query_device_logs(args: QueryLogsInput) -> ToolResult:
             ok=True,
             tool_name="query_device_logs",
             data=[],
-            error="no logs found in the specified time window",
         )
     else:
         return ToolResult(
@@ -110,7 +109,6 @@ def query_node_status(args:QueryNodeStatusInput)->ToolResult:
             ok=True,
             tool_name="query_node_status",
             data=None,
-            error=f"device {args.device_id} not found",
         )
     else:
         return ToolResult(
