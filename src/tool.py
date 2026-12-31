@@ -56,7 +56,7 @@ class QueryLogsInput(BaseModel):
         if self.end_time.tzinfo is None:
             self.end_time = self.end_time.replace(tzinfo=timezone.utc)
 
-        if self.end_time < self.start_time:
+        if self.end_time <= self.start_time:
             raise ValueError("end_time must be after start_time")
         if self.end_time - self.start_time > timedelta(days=1):
             raise ValueError("time window must be less than 1 day")
